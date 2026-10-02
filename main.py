@@ -1,16 +1,29 @@
-# This is a sample Python script.
+from fastapi import FastAPI
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
-
-
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+#from app.core.config import settings
+#from app.core.logging import setup_logging
+from app.api.v1 import router
 
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
+#from app.db.session import engine
 
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+
+# @asynccontextmanager
+# async def lifespan(app: FastAPI):
+#     setup_logging()
+#     # тут можно прогреть пулы, запустить проверку Redis
+#     yield
+#     await engine.dispose()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="Marketplace Training",
+        version="0.1.0",
+        #lifespan=lifespan,
+    )
+    app.include_router(router, prefix="/api/v1")
+    return app
+
+
+app = create_app()
