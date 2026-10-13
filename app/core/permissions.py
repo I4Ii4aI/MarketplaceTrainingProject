@@ -59,7 +59,8 @@ class Permission(StrEnum):
     SYSTEM_SETTINGS = "system:settings"
 
 
-ROLE_PERMISSIONS: dict[str, set[Permission]] = {"customer": {
+ROLE_PERMISSIONS: dict[str, set[Permission]] = {
+    "customer": {
     Permission.PRODUCT_READ, Permission.CATEGORY_READ,
     Permission.CART_MANAGE_OWN,
     Permission.ORDER_CREATE, Permission.ORDER_READ_OWN, Permission.ORDER_CANCEL_OWN,
