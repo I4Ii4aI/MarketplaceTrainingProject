@@ -1,4 +1,6 @@
 from collections.abc import AsyncGenerator, Awaitable, Callable
+from decimal import Decimal
+from uuid import uuid4
 
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -11,6 +13,7 @@ from app.api.v1.deps import get_db
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.base import Base
+from app.db.models import Category, Product, Inventory
 from app.db.models.rbac import Role
 from app.db.models.User import User
 from app.db.seed import seed_permissions, seed_roles
@@ -23,6 +26,8 @@ TEST_DATABASE_URL = (
 
 CreateUser = Callable[..., Awaitable[User]]
 LoginHeaders = Callable[..., Awaitable[dict[str, str]]]
+CreateCategory = Callable[..., Awaitable[Category]]
+CreateProduct = Callable[..., Awaitable[Product]]
 
 
 @pytest_asyncio.fixture
@@ -48,7 +53,8 @@ async def clean_db(engine) -> AsyncGenerator[None, None]:
     async with engine.begin() as connection:
         await connection.execute(
             text(
-                "TRUNCATE TABLE user_roles, role_permissions, users, roles, permissions "
+                "TRUNCATE TABLE inventory, products, categories, "
+                "user_roles, role_permissions, users, roles, permissions "
                 "RESTART IDENTITY CASCADE"
             )
         )
@@ -143,3 +149,74 @@ async def auth_headers(
         return {"Authorization": f"Bearer {access_token}"}
 
     yield login
+
+
+@pytest_asyncio.fixture
+async def category_factory(engine, seeded_db) -> AsyncGenerator[CreateCategory, None]:
+    test_session_local = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def create_category(
+        name: str | None = None,
+        is_active: bool = True,
+    ) -> Category:
+        async with test_session_local() as db_session:
+            async with db_session.begin():
+                category = Category(
+                    name=name or f"cat-{uuid4().hex[:8]}",
+                    is_active=is_active,
+                )
+                db_session.add(category)
+                await db_session.flush()
+                category_id = category.id
+
+        async with test_session_local() as db_session:
+            stmt = select(Category).where(Category.id == category_id)
+            return (await db_session.execute(stmt)).scalar_one()
+
+    yield create_category
+
+
+@pytest_asyncio.fixture
+async def product_factory(
+    engine,
+    seeded_db,
+    category_factory: CreateCategory,
+) -> AsyncGenerator[CreateProduct, None]:
+    test_session_local = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def create_product(
+        *,
+        price: Decimal = Decimal("10.00"),
+        total_qty: int = 10,
+        category: Category | None = None,
+        is_active: bool = True,
+    ) -> Product:
+        cat = category or await category_factory()
+
+        async with test_session_local() as db_session:
+            async with db_session.begin():
+                product = Product(
+                    name=f"prod-{uuid4().hex[:8]}",
+                    description="test",
+                    price=price,
+                    currency="USD",
+                    category_id=cat.id,
+                    is_active=is_active,
+                )
+                db_session.add(product)
+                await db_session.flush()
+                db_session.add(
+                    Inventory(product_id=product.id, total_qty=total_qty)
+                )
+                product_id = product.id
+
+        # Перечитываем с подгруженным складом
+        async with test_session_local() as db_session:
+            stmt = (
+                select(Product)
+                .where(Product.id == product_id)
+                .options(selectinload(Product.inventory))
+            )
+            return (await db_session.execute(stmt)).scalar_one()
+
+    yield create_product

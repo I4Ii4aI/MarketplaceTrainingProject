@@ -8,9 +8,6 @@ from app.db.base import Base
 
 class RolePermission(Base):
     __tablename__ = "role_permissions"
-    __table_args__ = (
-        UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),
-    )
 
     role_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True),
