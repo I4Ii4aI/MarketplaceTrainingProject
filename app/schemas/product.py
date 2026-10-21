@@ -49,12 +49,18 @@ class ProductWithStock(ProductRead):
     inventory: InventoryRead | None = None
 
 
+class ProductCatalogRead(ProductRead):
+    """Public catalog view exposes sellable quantity, not warehouse counters."""
+
+    available_qty: int = 0
+
+
 class InventoryAdjustRequest(BaseModel):
     delta: int = Field(description="Положительное — приход, отрицательное — списание")
 
 
 class PaginatedProducts(BaseModel):
-    items: list[ProductWithStock]
+    items: list[ProductCatalogRead]
     total: int
     limit: int
     offset: int

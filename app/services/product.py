@@ -75,6 +75,7 @@ class ProductService:
         *,
         name: str | None = None,
         description: str | None = None,
+        update_description: bool = False,
         price: Decimal | None = None,
         currency: str | None = None,
         category_id: UUID | None = None,
@@ -92,7 +93,7 @@ class ProductService:
 
         if name is not None:
             product.name = name
-        if description is not None:
+        if update_description:
             product.description = description
         if price is not None:
             product.price = price

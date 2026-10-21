@@ -86,18 +86,32 @@ class InventoryRepository:
         result = await self.session.execute(stmt)
         if result.rowcount != 1:
             raise InventoryOperationError(
-                f"Product {product_id}: cannot commit sale of {qty} "
-                f"(reserved is less)"
+                f"Product {product_id}: cannot commit sale of {qty} " f"(reserved is less)"
+            )
+
+    async def refund_sale(self, product_id: UUID, qty: int) -> None:
+        """Move a sold quantity back to available stock after an accepted return."""
+        if qty <= 0:
+            raise ValueError("qty must be positive")
+
+        stmt = (
+            update(Inventory)
+            .where(
+                Inventory.product_id == product_id,
+                Inventory.sold_qty >= qty,
+            )
+            .values(sold_qty=Inventory.sold_qty - qty)
+        )
+        result = await self.session.execute(stmt)
+        if result.rowcount != 1:
+            raise InventoryOperationError(
+                f"Product {product_id}: cannot refund sale of {qty} " f"(sold quantity is less)"
             )
 
     async def adjust(self, product_id: UUID, delta: int) -> Inventory:
         """Ручная корректировка total_qty (инвентаризация, приход, списание)."""
         # Блокируем строку, чтобы между чтением и записью никто не влез.
-        stmt = (
-            select(Inventory)
-            .where(Inventory.product_id == product_id)
-            .with_for_update()
-        )
+        stmt = select(Inventory).where(Inventory.product_id == product_id).with_for_update()
         inv = (await self.session.execute(stmt)).scalar_one_or_none()
         if inv is None:
             raise InventoryOperationError(f"Product {product_id}: inventory not found")

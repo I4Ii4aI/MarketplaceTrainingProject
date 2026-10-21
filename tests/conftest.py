@@ -13,7 +13,7 @@ from app.api.v1.deps import get_db
 from app.core.config import settings
 from app.core.security import hash_password
 from app.db.base import Base
-from app.db.models import Category, Product, Inventory
+from app.db.models import Category, Inventory, Product
 from app.db.models.rbac import Role
 from app.db.models.User import User
 from app.db.seed import seed_permissions, seed_roles
@@ -35,6 +35,10 @@ async def engine():
     test_engine = create_async_engine(TEST_DATABASE_URL, echo=False)
     async with test_engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+        # create_all does not alter tables left by earlier test runs.
+        await connection.execute(
+            text("ALTER TABLE products ALTER COLUMN description DROP NOT NULL")
+        )
 
     yield test_engine
     await test_engine.dispose()
@@ -53,7 +57,9 @@ async def clean_db(engine) -> AsyncGenerator[None, None]:
     async with engine.begin() as connection:
         await connection.execute(
             text(
-                "TRUNCATE TABLE inventory, products, categories, "
+                "TRUNCATE TABLE webhook_events, payments, order_status_history, "
+                "order_items, orders, "
+                "idempotency_keys, cart_items, carts, inventory, products, categories, "
                 "user_roles, role_permissions, users, roles, permissions "
                 "RESTART IDENTITY CASCADE"
             )
@@ -205,9 +211,7 @@ async def product_factory(
                 )
                 db_session.add(product)
                 await db_session.flush()
-                db_session.add(
-                    Inventory(product_id=product.id, total_qty=total_qty)
-                )
+                db_session.add(Inventory(product_id=product.id, total_qty=total_qty))
                 product_id = product.id
 
         # Перечитываем с подгруженным складом

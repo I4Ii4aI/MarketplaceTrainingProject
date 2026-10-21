@@ -16,7 +16,7 @@ class Product(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "products"
     
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    description: Mapped[str] = mapped_column(Text, nullable=False,)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     # TODO затычка валют переделать
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="RUB")

@@ -18,6 +18,18 @@ class CategoryRepository:
         stmt = select(Category).where(Category.name == name)
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
+    async def is_descendant(self, category_id: UUID, ancestor_id: UUID) -> bool:
+        """Return whether category_id is a descendant of ancestor_id."""
+        current_id: UUID | None = category_id
+        seen: set[UUID] = set()
+        while current_id is not None and current_id not in seen:
+            if current_id == ancestor_id:
+                return True
+            seen.add(current_id)
+            current = await self.get(current_id)
+            current_id = current.parent_id if current is not None else None
+        return False
+
     async def list(self, only_active: bool = True) -> list[Category]:
         stmt = select(Category).order_by(Category.name)
         if only_active:

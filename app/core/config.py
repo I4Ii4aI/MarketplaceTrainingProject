@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
 
+    # Webhook payment
+    PAYMENT_WEBHOOK_SECRET: str = "super-secret-webhook-key"
+
     @computed_field
     @property
     def DATABASE_URL(self) -> str:

@@ -7,8 +7,10 @@ from sqlalchemy.orm import selectinload
 from app.api.v1.deps import DbSession, require_permission
 from app.core.permissions import Permission
 from app.db.models.User import User
+from app.domain.OrderStatus import InvalidOrderTransition
 from app.repositories.inventory import InventoryOperationError
 from app.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
+from app.schemas.order import OrderRead, OrderStatusUpdate
 from app.schemas.product import (
     InventoryAdjustRequest,
     InventoryRead,
@@ -27,6 +29,7 @@ from app.services.inventory import (
     InventoryProductNotFound,
     InventoryService,
 )
+from app.services.order import OrderInventoryError, OrderNotFound, OrderService
 from app.services.product import (
     ProductError,
     ProductNotFound,
@@ -37,6 +40,7 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 # ---------- Users ----------
+
 
 @router.get(
     "/users",
@@ -50,6 +54,7 @@ async def list_users(session: DbSession) -> list[UserRead]:
 
 
 # ---------- Categories ----------
+
 
 @router.post(
     "/categories",
@@ -86,6 +91,7 @@ async def update_category(
             category_id,
             name=payload.name,
             parent_id=payload.parent_id,
+            update_parent="parent_id" in payload.model_fields_set,
             is_active=payload.is_active,
         )
     except CategoryNotFound as exc:
@@ -98,6 +104,7 @@ async def update_category(
 
 
 # ---------- Products ----------
+
 
 @router.post(
     "/products",
@@ -138,6 +145,7 @@ async def update_product(
             product_id,
             name=payload.name,
             description=payload.description,
+            update_description="description" in payload.model_fields_set,
             price=payload.price,
             currency=payload.currency,
             category_id=payload.category_id,
@@ -151,6 +159,7 @@ async def update_product(
 
 
 # ---------- Inventory ----------
+
 
 @router.post(
     "/products/{product_id}/inventory/adjust",
@@ -169,3 +178,31 @@ async def adjust_inventory(
     except InventoryOperationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return InventoryRead.model_validate(inventory)
+
+
+# ---------- Orders ----------
+
+
+@router.patch(
+    "/orders/{order_id}/status",
+    response_model=OrderRead,
+    dependencies=[Depends(require_permission(Permission.ORDER_STATUS_UPDATE))],
+)
+async def update_order_status(
+    order_id: UUID,
+    payload: OrderStatusUpdate,
+    session: DbSession,
+) -> OrderRead:
+    try:
+        order = await OrderService(session).transition(
+            order_id=order_id,
+            to_status=payload.status,
+            comment=payload.comment,
+        )
+    except OrderNotFound as exc:
+        raise HTTPException(status_code=404, detail="Order not found") from exc
+    except InvalidOrderTransition as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OrderInventoryError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return OrderRead.model_validate(order)

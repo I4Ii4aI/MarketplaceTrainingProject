@@ -15,7 +15,7 @@ class CategoryCreate(CategoryBase):
 
 class CategoryUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    parent_id: UUID | None = None
+    parent_id: UUID | None = Field(default=None)
     is_active: bool | None = None
 
 

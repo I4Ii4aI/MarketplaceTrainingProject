@@ -50,7 +50,9 @@ class CategoryService:
             await self.session.commit()
         except IntegrityError as exc:
             await self.session.rollback()
-            raise CategoryNameConflict(name) from exc
+            if await self.categories.get_by_name(name) is not None:
+                raise CategoryNameConflict(name) from exc
+            raise
 
         return category
 
@@ -60,6 +62,7 @@ class CategoryService:
         *,
         name: str | None = None,
         parent_id: UUID | None = None,
+        update_parent: bool = False,
         is_active: bool | None = None,
     ) -> Category:
         category = await self.categories.get(category_id)
@@ -72,16 +75,26 @@ class CategoryService:
                 raise CategoryNameConflict(name)
             category.name = name
 
-        if parent_id is not None:
+        if update_parent and parent_id is None:
+            category.parent_id = None
+        elif parent_id is not None:
             if parent_id == category.id:
                 raise CategoryError("Category cannot be its own parent")
             parent = await self.categories.get(parent_id)
             if parent is None:
                 raise CategoryNotFound(parent_id)
+            if await self.categories.is_descendant(parent.id, category.id):
+                raise CategoryError("Category cannot be moved below one of its descendants")
             category.parent_id = parent_id
 
         if is_active is not None:
             category.is_active = is_active
 
-        await self.session.commit()
+        try:
+            await self.session.commit()
+        except IntegrityError as exc:
+            await self.session.rollback()
+            if name is not None and await self.categories.get_by_name(name) is not None:
+                raise CategoryNameConflict(name) from exc
+            raise
         return category

@@ -10,6 +10,11 @@ async def test_public_catalog_is_open(client: AsyncClient, product_factory):
     body = response.json()
     assert body["total"] >= 1
     assert any(p["price"] == "9.99" for p in body["items"])
+    product_data = next(p for p in body["items"] if p["price"] == "9.99")
+    assert product_data["available_qty"] == 5
+    assert "reserved_qty" not in product_data
+    assert "sold_qty" not in product_data
+    assert "total_qty" not in product_data
 
 
 async def test_admin_create_category_requires_permission(
@@ -18,21 +23,71 @@ async def test_admin_create_category_requires_permission(
     await user_factory(email="c@example.com", role="customer")
     headers = await auth_headers("c@example.com")
     response = await client.post(
-        "/api/v1/admin/categories", json={"name": "New"}, headers=headers,
+        "/api/v1/admin/categories",
+        json={"name": "New"},
+        headers=headers,
     )
     assert response.status_code == 403
 
 
-async def test_catalog_manager_can_create_category(
-    client: AsyncClient, auth_headers, user_factory
-):
+async def test_catalog_manager_can_create_category(client: AsyncClient, auth_headers, user_factory):
     await user_factory(email="cm@example.com", role="catalog_manager")
     headers = await auth_headers("cm@example.com")
     response = await client.post(
-        "/api/v1/admin/categories", json={"name": "Books"}, headers=headers,
+        "/api/v1/admin/categories",
+        json={"name": "Books"},
+        headers=headers,
     )
     assert response.status_code == 201, response.text
     assert response.json()["name"] == "Books"
+
+
+async def test_category_patch_can_clear_parent_and_reject_cycles(
+    client: AsyncClient, auth_headers, user_factory, category_factory
+):
+    await user_factory(email="cm@example.com", role="catalog_manager")
+    headers = await auth_headers("cm@example.com")
+    parent = await category_factory(name="parent")
+    child = await category_factory(name="child")
+
+    attach = await client.patch(
+        f"/api/v1/admin/categories/{child.id}",
+        json={"parent_id": str(parent.id)},
+        headers=headers,
+    )
+    cycle = await client.patch(
+        f"/api/v1/admin/categories/{parent.id}",
+        json={"parent_id": str(child.id)},
+        headers=headers,
+    )
+    detach = await client.patch(
+        f"/api/v1/admin/categories/{child.id}",
+        json={"parent_id": None},
+        headers=headers,
+    )
+
+    assert attach.status_code == 200, attach.text
+    assert attach.json()["parent_id"] == str(parent.id)
+    assert cycle.status_code == 400
+    assert detach.status_code == 200, detach.text
+    assert detach.json()["parent_id"] is None
+
+
+async def test_product_patch_can_clear_description(
+    client: AsyncClient, auth_headers, user_factory, product_factory
+):
+    await user_factory(email="cm@example.com", role="catalog_manager")
+    headers = await auth_headers("cm@example.com")
+    product = await product_factory()
+
+    response = await client.patch(
+        f"/api/v1/admin/products/{product.id}",
+        json={"description": None},
+        headers=headers,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["description"] is None
 
 
 async def test_warehouse_cannot_create_product(

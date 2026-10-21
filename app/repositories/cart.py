@@ -12,15 +12,20 @@ class CartRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get_by_user_id(self, user_id: UUID) -> Cart | None:
+    async def get_by_user_id(
+        self,
+        user_id: UUID,
+        *,
+        for_update: bool = False,
+    ) -> Cart | None:
         stmt = (
             select(Cart)
             .where(Cart.user_id == user_id)
-            .options(
-                selectinload(Cart.items).selectinload(CartItem.product)
-            )
+            .options(selectinload(Cart.items).selectinload(CartItem.product))
             .execution_options(populate_existing=True)
         )
+        if for_update:
+            stmt = stmt.with_for_update(of=Cart)
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def create(self, user_id: UUID) -> Cart:
