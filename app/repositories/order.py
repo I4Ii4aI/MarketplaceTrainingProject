@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TypedDict
 from uuid import UUID
@@ -34,6 +35,10 @@ class OrderRepository:
         )
         if for_update:
             stmt = stmt.with_for_update(of=Order)
+            # Refresh an Order that may already be present in this session's
+            # identity map so state transitions see the row version protected
+            # by the lock (for example, payment racing with expiry).
+            stmt = stmt.execution_options(populate_existing=True)
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def list_by_user(self, user_id: UUID) -> list[Order]:
@@ -83,3 +88,17 @@ class OrderRepository:
         )
         await self.session.flush()
         return order
+
+
+    async def get_expired_pending_orders(self, timeout_minutes: int) -> list[Order]:
+        cutoff_time = datetime.now(UTC) - timedelta(minutes=timeout_minutes)
+
+        stmt = (
+            select(Order)
+            .where(
+                Order.status == OrderStatus.PENDING_PAYMENT,
+                Order.created_at < cutoff_time,
+            )
+            .options(selectinload(Order.items))  # Обязательно для отката склада!
+        )
+        return list((await self.session.execute(stmt)).scalars().all())

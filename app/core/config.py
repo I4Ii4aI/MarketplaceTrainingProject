@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field, PostgresDsn, RedisDsn, computed_field
+from pydantic import Field, computed_field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     REDIS_HOST: str = "redishost"
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
+
+    # Background workers
+    WORKER_PAYMENT_TIMEOUT_MINUTES: int = Field(default=15, ge=1)
+    WORKER_EXPIRE_ORDERS_INTERVAL_MINUTES: int = Field(default=1, ge=1, le=60)
 
     # Webhook payment
     PAYMENT_WEBHOOK_SECRET: str = "super-secret-webhook-key"
