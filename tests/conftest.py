@@ -39,6 +39,24 @@ async def engine():
         await connection.execute(
             text("ALTER TABLE products ALTER COLUMN description DROP NOT NULL")
         )
+        await connection.execute(
+            text(
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS promo_code_id UUID "
+                "REFERENCES promo_codes(id) ON DELETE SET NULL"
+            )
+        )
+        await connection.execute(
+            text(
+                "ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount "
+                "NUMERIC(12, 2) NOT NULL DEFAULT 0"
+            )
+        )
+        await connection.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_orders_promo_code_id "
+                "ON orders (promo_code_id)"
+            )
+        )
 
     yield test_engine
     await test_engine.dispose()
@@ -57,8 +75,9 @@ async def clean_db(engine) -> AsyncGenerator[None, None]:
     async with engine.begin() as connection:
         await connection.execute(
             text(
-                "TRUNCATE TABLE webhook_events, payments, order_status_history, "
+                "TRUNCATE TABLE refunds, webhook_events, payments, order_status_history, "
                 "order_items, orders, "
+                "promo_codes, "
                 "idempotency_keys, cart_items, carts, inventory, products, categories, "
                 "user_roles, role_permissions, users, roles, permissions "
                 "RESTART IDENTITY CASCADE"

@@ -29,6 +29,8 @@ class OrderRead(BaseModel):
     id: UUID
     status: OrderStatus
     total_amount: Decimal
+    discount_amount: Decimal
+    promo_code_id: UUID | None
     currency: str
     created_at: datetime
     items: list[OrderItemRead]

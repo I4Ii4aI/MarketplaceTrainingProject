@@ -10,6 +10,7 @@ from app.integrations.payment_provider import MockPaymentProvider
 from app.repositories.payment import PaymentRepository
 from app.repositories.webhook import WebhookRepository
 from app.services.order import OrderService
+from app.services.refund import RefundError, RefundService
 
 
 class WebhookError(Exception):
@@ -43,7 +44,12 @@ class WebhookService:
             raise WebhookError("Missing event_id")
         if not isinstance(data, dict):
             raise WebhookError("Webhook data must be a JSON object")
-        if event_type not in {"payment_succeeded", "payment_failed"}:
+        if event_type not in {
+            "payment_succeeded",
+            "payment_failed",
+            "refund_succeeded",
+            "refund_failed",
+        }:
             raise WebhookError("Unsupported webhook event type")
 
         # 2. Проверка идемпотентности (быстрая)
@@ -61,27 +67,42 @@ class WebhookService:
             return  # Кто-то параллельно вставил — всё ок, обработается там
 
         try:
-            external_payment_id = data.get("payment_external_id")
-            if not isinstance(external_payment_id, str) or not external_payment_id:
-                raise WebhookError("Missing payment_external_id")
-            payment = await self.payments.get_by_external_id(external_payment_id)
-            if not payment:
-                raise WebhookError(f"Payment {external_payment_id} not found")
+            if event_type in {"refund_succeeded", "refund_failed"}:
+                external_refund_id = data.get("refund_external_id")
+                if not isinstance(external_refund_id, str) or not external_refund_id:
+                    raise WebhookError("Missing refund_external_id")
+                refund_service = RefundService(self.session)
+                if event_type == "refund_succeeded":
+                    await refund_service.handle_successful_refund(external_refund_id)
+                else:
+                    await refund_service.handle_failed_refund(external_refund_id)
+            else:
+                external_payment_id = data.get("payment_external_id")
+                if not isinstance(external_payment_id, str) or not external_payment_id:
+                    raise WebhookError("Missing payment_external_id")
+                payment = await self.payments.get_by_external_id(external_payment_id)
+                if not payment:
+                    raise WebhookError(f"Payment {external_payment_id} not found")
 
-            if payment.status == PaymentStatus.PENDING and event_type == "payment_succeeded":
-                ensure_can_transition(payment.status, PaymentStatus.SUCCEEDED)
-                payment.status = PaymentStatus.SUCCEEDED
-                try:
-                    await self.order_service.transition(payment.order_id, OrderStatus.PAID)
-                except InvalidOrderTransition as exc:
-                    await self.session.rollback()
-                    raise WebhookError("Order cannot be marked paid") from exc
-            elif payment.status == PaymentStatus.PENDING and event_type == "payment_failed":
-                ensure_can_transition(payment.status, PaymentStatus.FAILED)
-                payment.status = PaymentStatus.FAILED
+                if payment.status == PaymentStatus.PENDING and event_type == "payment_succeeded":
+                    ensure_can_transition(payment.status, PaymentStatus.SUCCEEDED)
+                    payment.status = PaymentStatus.SUCCEEDED
+                    try:
+                        await self.order_service.transition(payment.order_id, OrderStatus.PAID)
+                    except InvalidOrderTransition as exc:
+                        raise WebhookError("Order cannot be marked paid") from exc
+                elif payment.status == PaymentStatus.PENDING and event_type == "payment_failed":
+                    ensure_can_transition(payment.status, PaymentStatus.FAILED)
+                    payment.status = PaymentStatus.FAILED
+
 
             event.processed_at = datetime.now(UTC)
             await self.session.commit()
-        except Exception:
+        except Exception as exc:
             await self.session.rollback()
+            if isinstance(exc, WebhookError):
+                raise
+            if isinstance(exc, RefundError):
+                raise WebhookError(str(exc)) from exc
             raise
+

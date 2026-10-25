@@ -2,10 +2,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.deps import DbSession, require_permission
 from app.core.permissions import Permission
+from app.db.models.promo import PromoCode
 from app.db.models.User import User
 from app.domain.OrderStatus import InvalidOrderTransition
 from app.repositories.inventory import InventoryOperationError
@@ -18,6 +20,7 @@ from app.schemas.product import (
     ProductUpdate,
     ProductWithStock,
 )
+from app.schemas.promo import PromoCodeCreate
 from app.schemas.user import UserRead
 from app.services.category import (
     CategoryError,
@@ -206,3 +209,23 @@ async def update_order_status(
     except OrderInventoryError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     return OrderRead.model_validate(order)
+
+
+
+@router.post(
+    "/promo-codes",
+    status_code=201,
+    dependencies=[Depends(require_permission(Permission.PROMO_WRITE))],
+)
+async def create_promo_code(
+    payload: PromoCodeCreate,
+    session: DbSession,
+) -> dict:
+    promo = PromoCode(**payload.model_dump())
+    session.add(promo)
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise HTTPException(status_code=409, detail="Promo code already exists") from exc
+    return {"id": str(promo.id), "code": promo.code}

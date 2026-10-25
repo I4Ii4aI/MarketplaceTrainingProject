@@ -133,3 +133,23 @@ class InventoryRepository:
         stmt = select(Inventory).where(Inventory.product_id.in_(product_ids))
         rows = (await self.session.execute(stmt)).scalars().all()
         return {inv.product_id: inv for inv in rows}
+
+
+    async def restock(self, product_id: UUID, qty: int) -> None:
+        """Возвращает товар из sold_qty обратно в доступное количество."""
+        if qty <= 0:
+            raise ValueError("qty must be positive")
+
+        stmt = (
+            update(Inventory)
+            .where(
+                Inventory.product_id == product_id,
+                Inventory.sold_qty >= qty,
+            )
+            .values(sold_qty=Inventory.sold_qty - qty)
+        )
+        result = await self.session.execute(stmt)
+        if result.rowcount != 1:
+            raise InventoryOperationError(
+                f"Product {product_id}: cannot restock {qty} (sold is less)"
+            )

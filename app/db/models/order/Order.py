@@ -48,3 +48,16 @@ class Order(UUIDMixin, TimestampMixin, Base):
         order_by="OrderStatusHistory.created_at",
         lazy="selectin",
     )
+    promo_code_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey(
+            "promo_codes.id",
+            name="fk_orders_promo_code_id_promo_codes",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+        index=True,
+    )
+    discount_amount: Mapped[Decimal] = mapped_column(
+        Numeric(12, 2), nullable=False, default=Decimal("0.00")
+    )

@@ -22,7 +22,7 @@ dist/
 .coverage
 htmlcov/
 .tox/
-requests.http
+requests/
 
 # Mypy / Ruff
 .mypy_cache/
@@ -45,9 +45,10 @@ Thumbs.db
 .env
 .env.*
 !.env.example
-http-client.env.json
+requests/http-client.env.json
 # Логи
 *.log
 
 #Планы
 plans/
+

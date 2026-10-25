@@ -57,12 +57,16 @@ class OrderRepository:
         total_amount: Decimal,
         currency: str,
         items: Sequence[OrderItemData],
+        promo_code_id: UUID | None = None,
+        discount_amount: Decimal = Decimal("0.00"),
     ) -> Order:
         order = Order(
             user_id=user_id,
             status=OrderStatus.PENDING_PAYMENT,
             total_amount=total_amount,
             currency=currency,
+            promo_code_id=promo_code_id,
+            discount_amount=discount_amount,
         )
         self.session.add(order)
         await self.session.flush()

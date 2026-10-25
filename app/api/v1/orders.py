@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from app.api.v1.deps import CurrentUser, DbSession, require_permission
 from app.core.permissions import Permission
 from app.domain.OrderStatus import InvalidOrderTransition
+from app.schemas.checkout import CheckoutRequest
 from app.schemas.order import OrderRead
 from app.services.checkout import (
     CheckoutCurrencyMismatch,
@@ -33,11 +34,13 @@ async def checkout(
         str,
         Header(alias="Idempotency-Key", min_length=1, max_length=255),
     ],
+    payload: CheckoutRequest | None = None,
 ) -> OrderRead:
     try:
         order, _ = await CheckoutService(session).checkout(
             current_user.id,
             idempotency_key,
+            promo_code=payload.promo_code if payload else None,
         )
     except EmptyCartError as exc:
         raise HTTPException(status_code=400, detail="Cart is empty") from exc

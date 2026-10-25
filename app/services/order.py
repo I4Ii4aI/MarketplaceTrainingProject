@@ -9,6 +9,7 @@ from app.domain.OrderStatus import (
 )
 from app.repositories.inventory import InventoryOperationError, InventoryRepository
 from app.repositories.order import OrderRepository
+from app.repositories.promo import PromoCodeRepository
 
 
 class OrderError(Exception):
@@ -28,6 +29,7 @@ class OrderService:
         self.session = session
         self.orders = OrderRepository(session)
         self.inventory = InventoryRepository(session)
+        self.promos = PromoCodeRepository(session)
 
     async def get_order(self, order_id: UUID, user_id: UUID | None = None) -> Order:
         order = await self.orders.get(order_id)
@@ -92,6 +94,8 @@ class OrderService:
         elif from_status == OrderStatus.PENDING_PAYMENT and to_status == OrderStatus.CANCELLED:
             for item in order.items:
                 await self.inventory.release(item.product_id, item.qty)
+            if order.promo_code_id is not None:
+                await self.promos.release_use(order.promo_code_id)
         elif to_status == OrderStatus.REFUNDED:
             # TODO: restock only after the warehouse confirms physical receipt.
             for item in order.items:

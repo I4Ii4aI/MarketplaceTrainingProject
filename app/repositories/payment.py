@@ -27,6 +27,18 @@ class PaymentRepository:
         stmt = select(Payment).where(Payment.external_id == external_id)
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
-    async def get_by_order(self, order_id: UUID) -> Payment | None:
-        stmt = select(Payment).where(Payment.order_id == order_id).order_by(Payment.created_at.desc())
+    async def get_by_id(self, payment_id: UUID, *, for_update: bool = False) -> Payment | None:
+        stmt = select(Payment).where(Payment.id == payment_id)
+        if for_update:
+            stmt = stmt.with_for_update(of=Payment).execution_options(populate_existing=True)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def get_by_order(self, order_id: UUID, *, for_update: bool = False) -> Payment | None:
+        stmt = (
+            select(Payment)
+            .where(Payment.order_id == order_id)
+            .order_by(Payment.created_at.desc())
+        )
+        if for_update:
+            stmt = stmt.with_for_update(of=Payment).execution_options(populate_existing=True)
         return (await self.session.execute(stmt)).scalars().first()
