@@ -1,3 +1,5 @@
+"""Схемы запросов и ответов для категорий каталога."""
+
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field

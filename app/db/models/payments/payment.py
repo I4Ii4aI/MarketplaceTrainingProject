@@ -1,3 +1,5 @@
+"""ORM-модель платежа и его связи с заказом."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -8,9 +10,9 @@ from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, UniqueConst
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
-from app.db.models.Pay.status_type import PAYMENT_STATUS_DB_TYPE
-from app.domain.PaymentStatus import PaymentStatus
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
+from app.db.models.payments.payment_status_type import PAYMENT_STATUS_DB_TYPE
+from app.domain.payment_status import PaymentStatus
 
 if TYPE_CHECKING:
     from app.db.models.order import Order

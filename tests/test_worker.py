@@ -5,7 +5,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models.order import Order
-from app.domain.OrderStatus import OrderStatus
+from app.domain.order_status import OrderStatus
 from app.repositories.inventory import InventoryRepository
 from app.repositories.order import OrderRepository
 from app.services.order import OrderService
@@ -130,7 +130,7 @@ async def test_cancel_unpaid_orders_does_not_cancel_paid_order(
         .values(created_at=datetime.now(UTC) - timedelta(minutes=16))
     )
     await session.commit()
-    await OrderService(session).transition(
+    await OrderService(session).transition_order_status(
         order_id=UUID(order_id),
         to_status=OrderStatus.PAID,
         comment="Paid before expiry worker ran",

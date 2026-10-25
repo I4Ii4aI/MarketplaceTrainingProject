@@ -1,9 +1,11 @@
+"""ORM-связь пользователя с ролью."""
+
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.dialects.postgresql.base import UUID
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy.sql.schema import ForeignKey, UniqueConstraint
+from sqlalchemy.sql.schema import ForeignKey
 
-from app.db.base import Base
+from app.db.model_base import Base
 
 
 class UserRole(Base):

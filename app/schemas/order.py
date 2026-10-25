@@ -1,10 +1,12 @@
+"""Схемы статуса, позиции и ответа заказа."""
+
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.OrderStatus import OrderStatus
+from app.domain.order_status import OrderStatus
 
 
 class OrderStatusUpdate(BaseModel):

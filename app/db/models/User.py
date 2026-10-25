@@ -1,7 +1,9 @@
+"""ORM-модель пользователя и его учётных данных."""
+
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.sqltypes import Boolean, String
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
 from app.db.models.rbac import Role
 
 

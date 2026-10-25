@@ -5,8 +5,8 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.Refund import Refund
-from app.domain.RefundStatus import RefundStatus
+from app.db.models.refund import Refund
+from app.domain.refund_status import RefundStatus
 from app.integrations.payment_provider import MockPaymentProvider
 from app.repositories.inventory import InventoryRepository
 

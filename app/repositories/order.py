@@ -1,3 +1,5 @@
+"""Запросы и изменения заказов, позиций заказа и истории статусов."""
+
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -9,12 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models.order import Order, OrderItem, OrderStatusHistory
-from app.domain.OrderStatus import OrderStatus
+from app.domain.order_status import OrderStatus
 
 
 class OrderItemData(TypedDict):
     product_id: UUID
-    qty: int
+    quantity: int
     name_snapshot: str
     price_snapshot: Decimal
     subtotal: Decimal
@@ -25,7 +27,7 @@ class OrderRepository:
         self.session = session
 
     async def get(self, order_id: UUID, *, for_update: bool = False) -> Order | None:
-        stmt = (
+        statement = (
             select(Order)
             .where(Order.id == order_id)
             .options(
@@ -34,21 +36,20 @@ class OrderRepository:
             )
         )
         if for_update:
-            stmt = stmt.with_for_update(of=Order)
-            # Refresh an Order that may already be present in this session's
-            # identity map so state transitions see the row version protected
-            # by the lock (for example, payment racing with expiry).
-            stmt = stmt.execution_options(populate_existing=True)
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+            statement = statement.with_for_update(of=Order)
+            # Обновляем уже загруженный объект, чтобы переход статуса использовал
+            # версию строки, защищённую блокировкой.
+            statement = statement.execution_options(populate_existing=True)
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def list_by_user(self, user_id: UUID) -> list[Order]:
-        stmt = (
+        statement = (
             select(Order)
             .where(Order.user_id == user_id)
             .order_by(Order.created_at.desc())
             .options(selectinload(Order.items))
         )
-        return list((await self.session.execute(stmt)).scalars().all())
+        return list((await self.session.execute(statement)).scalars().all())
 
     async def create(
         self,
@@ -76,7 +77,7 @@ class OrderRepository:
                 OrderItem(
                     order_id=order.id,
                     product_id=item_data["product_id"],
-                    qty=item_data["qty"],
+                    qty=item_data["quantity"],
                     name_snapshot=item_data["name_snapshot"],
                     price_snapshot=item_data["price_snapshot"],
                     subtotal=item_data["subtotal"],
@@ -97,12 +98,13 @@ class OrderRepository:
     async def get_expired_pending_orders(self, timeout_minutes: int) -> list[Order]:
         cutoff_time = datetime.now(UTC) - timedelta(minutes=timeout_minutes)
 
-        stmt = (
+        statement = (
             select(Order)
             .where(
                 Order.status == OrderStatus.PENDING_PAYMENT,
                 Order.created_at < cutoff_time,
             )
-            .options(selectinload(Order.items))  # Обязательно для отката склада!
+            # Воркер меняет статус и освобождает резерв для каждой строки заказа.
+            .options(selectinload(Order.items))
         )
-        return list((await self.session.execute(stmt)).scalars().all())
+        return list((await self.session.execute(statement)).scalars().all())

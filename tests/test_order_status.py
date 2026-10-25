@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.order import OrderStatusHistory
-from app.domain.OrderStatus import OrderStatus
+from app.domain.order_status import OrderStatus
 from app.repositories.inventory import InventoryRepository
 
 

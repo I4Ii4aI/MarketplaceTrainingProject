@@ -1,3 +1,5 @@
+"""Сборка маршрутов API версии 1."""
+
 from fastapi import APIRouter
 
 from app.api.v1 import admin, auth, cart, catalog, health, orders, payments, refunds, webhooks

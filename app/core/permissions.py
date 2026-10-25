@@ -1,22 +1,24 @@
-# app/core/permissions.py
+"""Коды разрешений, используемые для контроля доступа."""
+
 from enum import StrEnum
 
 
 class Permission(StrEnum):
-    # Catalog
+    """Коды операций, доступ к которым проверяется в API."""
+    # Каталог
     PRODUCT_READ = "product:read"
     PRODUCT_WRITE = "product:write"
     CATEGORY_READ = "category:read"
     CATEGORY_WRITE = "category:write"
 
-    # Inventory
+    # Складские остатки
     INVENTORY_READ = "inventory:read"
     INVENTORY_ADJUST = "inventory:adjust"
 
-    # Cart
+    # Корзина
     CART_MANAGE_OWN = "cart:manage:own"
 
-    # Orders
+    # Заказы
     ORDER_CREATE = "order:create"
     ORDER_READ_OWN = "order:read:own"
     ORDER_READ_ANY = "order:read:any"
@@ -24,23 +26,23 @@ class Permission(StrEnum):
     ORDER_CANCEL_ANY = "order:cancel:any"
     ORDER_STATUS_UPDATE = "order:status:update"
 
-    # Payments
+    # Платежи
     PAYMENT_CREATE = "payment:create"
     PAYMENT_READ_OWN = "payment:read:own"
     PAYMENT_READ_ANY = "payment:read:any"
     PAYMENT_RECONCILE = "payment:reconcile"
 
-    # Refunds
+    # Возвраты средств
     REFUND_REQUEST = "refund:request"
     REFUND_APPROVE = "refund:approve"
     REFUND_READ_OWN = "refund:read:own"
     REFUND_READ_ANY = "refund:read:any"
 
-    # Promo
+    # Промокоды
     PROMO_READ = "promo:read"
     PROMO_WRITE = "promo:write"
 
-    # Users & roles
+    # Пользователи и роли
     USER_READ_OWN = "user:read:own"
     USER_READ_ANY = "user:read:any"
     USER_MANAGE = "user:manage"
@@ -48,10 +50,10 @@ class Permission(StrEnum):
     ROLE_MANAGE = "role:manage"
     ROLE_ASSIGN = "role:assign"
 
-    # Audit
+    # Аудит
     AUDIT_READ = "audit:read"
 
-    # System
+    # Системные операции
     WEBHOOK_READ = "webhook:read"
     WEBHOOK_REPLAY = "webhook:replay"
     OUTBOX_READ = "outbox:read"

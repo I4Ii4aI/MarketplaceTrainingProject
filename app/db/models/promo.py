@@ -1,3 +1,5 @@
+"""ORM-модель промокода и типы скидок."""
+
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -6,7 +8,7 @@ from sqlalchemy import Boolean, CheckConstraint, DateTime, Integer, Numeric, Str
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
 
 
 class DiscountType(StrEnum):
@@ -49,7 +51,10 @@ class PromoCode(UUIDMixin, TimestampMixin, Base):
     )
     discount_value: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
 
-    max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = безлимит
+    # Счётчик учитывает промокоды, закреплённые за заказами при checkout;
+    # отмена неоплаченного заказа уменьшает его обратно.
+    # None означает, что количество использований не ограничено.
+    max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     used_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     valid_from: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

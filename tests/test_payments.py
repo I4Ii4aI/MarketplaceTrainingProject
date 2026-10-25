@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models.order import Order
-from app.db.models.Pay import Payment, Webhook
-from app.domain.PaymentStatus import PaymentStatus
+from app.db.models.payments import Payment, Webhook
+from app.domain.payment_status import PaymentStatus
 from app.integrations.payment_provider import MockPaymentProvider
 from app.repositories.inventory import InventoryRepository
 

@@ -1,9 +1,8 @@
+"""Проверка промокодов и расчёт суммы скидки."""
+
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.db.models.promo import DiscountType, PromoCode
-from app.repositories.promo import PromoCodeRepository
 
 
 class PromoError(Exception):
@@ -11,23 +10,30 @@ class PromoError(Exception):
 
 
 class PromoService:
-    def __init__(self, session: AsyncSession) -> None:
-        self.session = session
-        self.promos = PromoCodeRepository(session)
-
-    def calculate_discount(self, promo: PromoCode, subtotal: Decimal) -> Decimal:
+    def calculate_discount(
+        self,
+        promo_code: PromoCode,
+        subtotal_amount: Decimal,
+    ) -> Decimal:
+        """Рассчитать скидку с учётом типа промокода и минимальной суммы заказа."""
         if (
-            promo.min_order_amount is not None
-            and subtotal < promo.min_order_amount
+            promo_code.min_order_amount is not None
+            and subtotal_amount < promo_code.min_order_amount
         ):
-            raise PromoError(f"Minimum order amount is {promo.min_order_amount}")
+            raise PromoError(
+                f"Minimum order amount is {promo_code.min_order_amount}"
+            )
 
-        if promo.discount_type == DiscountType.FIXED:
-            return min(promo.discount_value, subtotal)
-        elif promo.discount_type == DiscountType.PERCENT:
-            # Скидка 10% = subtotal * 10 / 100. Округляем до копеек.
-            discount = (subtotal * promo.discount_value / Decimal("100")).quantize(
+        if promo_code.discount_type == DiscountType.FIXED:
+            # Фиксированная скидка не может быть больше суммы покупки.
+            return min(promo_code.discount_value, subtotal_amount)
+        elif promo_code.discount_type == DiscountType.PERCENT:
+            # Денежную сумму округляем до копеек и ограничиваем суммой заказа,
+            # чтобы скидка не создавала отрицательную стоимость.
+            discount = (
+                subtotal_amount * promo_code.discount_value / Decimal("100")
+            ).quantize(
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
-            return min(discount, subtotal)
+            return min(discount, subtotal_amount)
         return Decimal("0.00")

@@ -1,3 +1,5 @@
+"""ORM-модель заказа и его основных сумм."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -8,14 +10,14 @@ from sqlalchemy import ForeignKey, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
-from app.db.models.order.status_type import ORDER_STATUS_DB_TYPE
-from app.domain.OrderStatus import OrderStatus
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
+from app.db.models.order.order_status_type import ORDER_STATUS_DB_TYPE
+from app.domain.order_status import OrderStatus
 
 if TYPE_CHECKING:
-    from app.db.models.order.OrderItem import OrderItem
-    from app.db.models.order.OrderStatusHistory import OrderStatusHistory
-    from app.db.models.User import User
+    from app.db.models.order.order_item import OrderItem
+    from app.db.models.order.order_status_history import OrderStatusHistory
+    from app.db.models.user import User
 
 
 class Order(UUIDMixin, TimestampMixin, Base):
@@ -58,6 +60,7 @@ class Order(UUIDMixin, TimestampMixin, Base):
         nullable=True,
         index=True,
     )
+    # Сумма скидки хранится в заказе как снимок расчёта на момент оформления.
     discount_amount: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=Decimal("0.00")
     )

@@ -1,3 +1,5 @@
+"""ORM-модель товарной позиции корзины."""
+
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -5,11 +7,11 @@ from sqlalchemy import CheckConstraint, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
-    from app.db.models.cart.Cart import Cart
-    from app.db.models.catalog.Product import Product
+    from app.db.models.cart.cart_model import Cart
+    from app.db.models.catalog.product import Product
 
 class CartItem(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "cart_items"

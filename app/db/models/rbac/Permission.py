@@ -1,9 +1,11 @@
+"""ORM-модель разрешения системы контроля доступа."""
+
 from typing import TYPE_CHECKING
 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, UUIDMixin
+from app.db.model_base import Base, UUIDMixin
 
 if TYPE_CHECKING:
     from app.db.models.rbac import Role

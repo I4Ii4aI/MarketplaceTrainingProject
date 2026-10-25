@@ -1,16 +1,18 @@
+"""ORM-модель обработанного события платёжного провайдера."""
+
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, String, UniqueConstraint, true
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, UUIDMixin
+from app.db.model_base import Base, UUIDMixin
 
 
 class Webhook(UUIDMixin, Base):
     __tablename__ = "webhook_events"
     __table_args__ = (
-        # Защита от дублей: один и тот же event_id от провайдера = один раз
+        # Одно событие провайдера можно обработать только один раз.
         UniqueConstraint("provider", "external_id", name="uq_webhook_provider_event"),
     )
 

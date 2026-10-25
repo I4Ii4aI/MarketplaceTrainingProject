@@ -1,10 +1,12 @@
+"""Идемпотентное заполнение БД разрешениями, ролями и их связями."""
+
 import asyncio
 import logging
 
 from sqlalchemy import select
 
 from app.core.permissions import ROLE_PERMISSIONS, Permission
-from app.db.database import AsyncSessionLocal
+from app.db.database_session import async_session_factory
 from app.db.models.rbac import Permission as PermissionModel
 from app.db.models.rbac import Role, RolePermission
 
@@ -12,53 +14,73 @@ logger = logging.getLogger(__name__)
 
 
 async def seed_permissions(session) -> dict[str, PermissionModel]:
-    existing = (await session.execute(select(PermissionModel))).scalars().all()
-    by_code = {p.code: p for p in existing}
+    """Добавить отсутствующие разрешения и вернуть их по коду."""
+    existing_permissions = (await session.execute(select(PermissionModel))).scalars().all()
+    permissions_by_code = {
+        permission_model.code: permission_model
+        for permission_model in existing_permissions
+    }
 
-    for perm in Permission:
-        if perm.value not in by_code:
-            model = PermissionModel(code=perm.value, description=perm.name)
-            session.add(model)
-            by_code[perm.value] = model
+    for permission in Permission:
+        if permission.value not in permissions_by_code:
+            permission_model = PermissionModel(
+                code=permission.value,
+                description=permission.name,
+            )
+            session.add(permission_model)
+            permissions_by_code[permission.value] = permission_model
 
     await session.flush()
-    return by_code
+    return permissions_by_code
 
 
-async def seed_roles(session, perms_by_code: dict[str, PermissionModel]) -> None:
+async def seed_roles(
+    session,
+    permissions_by_code: dict[str, PermissionModel],
+) -> None:
+    """Создать отсутствующие роли и добавить к ним разрешения из матрицы."""
     existing_roles = (await session.execute(select(Role))).scalars().all()
-    by_name = {r.name: r for r in existing_roles}
+    roles_by_name = {role.name: role for role in existing_roles}
 
-    for role_name, perms in ROLE_PERMISSIONS.items():
-        if role_name not in by_name:
+    for role_name, role_permissions in ROLE_PERMISSIONS.items():
+        if role_name not in roles_by_name:
             role = Role(name=role_name, description=f"Auto-seeded role: {role_name}")
             session.add(role)
             await session.flush()
-            by_name[role_name] = role
+            roles_by_name[role_name] = role
 
-        role = by_name[role_name]
+        role = roles_by_name[role_name]
 
-        # Собираем текущие привязки
-        current = (
+        # Сохраняем существующие связи, чтобы повторный запуск не создавал дубли.
+        assigned_role_permissions = (
             await session.execute(
                 select(RolePermission).where(RolePermission.role_id == role.id)
             )
         ).scalars().all()
-        current_perm_ids = {rp.permission_id for rp in current}
+        assigned_permission_ids = {
+            role_permission.permission_id
+            for role_permission in assigned_role_permissions
+        }
 
-        for perm in perms:
-            perm_model = perms_by_code[perm.value]
-            if perm_model.id not in current_perm_ids:
-                session.add(RolePermission(role_id=role.id, permission_id=perm_model.id))
+        for permission in role_permissions:
+            permission_model = permissions_by_code[permission.value]
+            if permission_model.id not in assigned_permission_ids:
+                session.add(
+                    RolePermission(
+                        role_id=role.id,
+                        permission_id=permission_model.id,
+                    )
+                )
 
 
 async def main() -> None:
+    """Добавить отсутствующие роли и разрешения в настроенную базу данных."""
     logging.basicConfig(level=logging.INFO)
-    async with AsyncSessionLocal() as session:
+    async with async_session_factory() as session:
         async with session.begin():
-            perms = await seed_permissions(session)
-            await seed_roles(session, perms)
-        logger.info("Seed completed.")
+            permissions_by_code = await seed_permissions(session)
+            await seed_roles(session, permissions_by_code)
+        logger.info("Начальные разрешения и роли добавлены.")
 
 
 if __name__ == "__main__":

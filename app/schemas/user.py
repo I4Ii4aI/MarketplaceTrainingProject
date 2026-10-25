@@ -1,3 +1,5 @@
+"""Схемы создания пользователя и представления профиля."""
+
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field

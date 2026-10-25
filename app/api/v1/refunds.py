@@ -1,8 +1,10 @@
+"""HTTP-маршруты подачи и согласования возвратов средств."""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.v1.deps import CurrentUser, DbSession, require_permission
+from app.api.v1.api_dependencies import CurrentUser, DbSession, require_permission
 from app.core.permissions import Permission
 from app.schemas.refund import RefundCreate, RefundRead
 from app.services.refund import RefundError, RefundService
@@ -22,12 +24,13 @@ async def request_refund(
     current_user: CurrentUser,
     session: DbSession,
 ) -> RefundRead:
+    """Подать запрос на полный или частичный возврат средств."""
     try:
         refund = await RefundService(session).request_refund(
             order_id, current_user.id, payload.amount, payload.reason
         )
-    except RefundError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RefundError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return RefundRead.model_validate(refund)
 
 
@@ -40,8 +43,9 @@ async def approve_refund(
     refund_id: UUID,
     session: DbSession,
 ) -> RefundRead:
+    """Согласовать возврат и передать его платёжному провайдеру."""
     try:
         refund = await RefundService(session).approve_refund(refund_id)
-    except RefundError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RefundError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return RefundRead.model_validate(refund)

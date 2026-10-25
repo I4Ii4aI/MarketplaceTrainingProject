@@ -1,3 +1,5 @@
+"""Схема ответа с информацией о роли пользователя."""
+
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict

@@ -1,10 +1,12 @@
+"""Схема ответа с информацией о платеже."""
+
 from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domain.PaymentStatus import PaymentStatus
+from app.domain.payment_status import PaymentStatus
 
 
 class PaymentRead(BaseModel):

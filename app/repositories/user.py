@@ -1,3 +1,5 @@
+"""Запросы и создание пользователей, ролей и связей между ними."""
+
 from uuid import UUID
 
 from sqlalchemy import select
@@ -5,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.models.rbac import Role
-from app.db.models.User import User
+from app.db.models.user import User
 
 
 class UserRepository:
@@ -13,25 +15,25 @@ class UserRepository:
         self.session = session
 
     async def get_by_email(self, email: str) -> User | None:
-        stmt = (
+        statement = (
             select(User)
             .where(User.email == email)
             .options(selectinload(User.roles).selectinload(Role.permissions))
         )
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
 
     async def get_by_id(self, user_id: UUID) -> User | None:
-        stmt = (
+        statement = (
             select(User)
             .where(User.id == user_id)
             .options(selectinload(User.roles).selectinload(Role.permissions))
         )
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def get_role_by_name(self, name: str) -> Role | None:
-        stmt = select(Role).where(Role.name == name)
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        statement = select(Role).where(Role.name == name)
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def create(
             self,

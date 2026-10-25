@@ -1,3 +1,5 @@
+"""Запросы и изменения товаров каталога."""
+
 from decimal import Decimal
 from uuid import UUID
 
@@ -18,10 +20,10 @@ class ProductRepository:
         *,
         load_inventory: bool = True,
     ) -> Product | None:
-        stmt = select(Product).where(Product.id == product_id)
+        statement = select(Product).where(Product.id == product_id)
         if load_inventory:
-            stmt = stmt.options(selectinload(Product.inventory))
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+            statement = statement.options(selectinload(Product.inventory))
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def get_by_ids(
         self,
@@ -29,15 +31,15 @@ class ProductRepository:
         *,
         load_inventory: bool = True,
     ) -> list[Product]:
-        """Bulk-загрузка: один запрос вместо N. Понадобится корзине и checkout."""
+        """Загрузить товары одним запросом для корзины или оформления заказа."""
         if not product_ids:
             return []
-        stmt = select(Product).where(Product.id.in_(product_ids))
+        statement = select(Product).where(Product.id.in_(product_ids))
         if load_inventory:
-            stmt = stmt.options(selectinload(Product.inventory))
-        return list((await self.session.execute(stmt)).scalars().all())
+            statement = statement.options(selectinload(Product.inventory))
+        return list((await self.session.execute(statement)).scalars().all())
 
-    async def list(
+    async def list_products(
         self,
         *,
         only_active: bool = True,
@@ -49,14 +51,13 @@ class ProductRepository:
         if only_active:
             filters.append(Product.is_active.is_(True))
         if category_id is not None:
-            # TODO: учесть товары из дочерних категорий, когда потребуется
-            # искать по всему дереву категорий, а не только по точной категории.
+            # TODO: включить дочерние категории, если фильтр будет обходить всё дерево.
             filters.append(Product.category_id == category_id)
 
         count_stmt = select(func.count(Product.id)).where(*filters)
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = (
+        statement = (
             select(Product)
             .where(*filters)
             .options(selectinload(Product.inventory))
@@ -64,7 +65,7 @@ class ProductRepository:
             .limit(limit)
             .offset(offset)
         )
-        items = list((await self.session.execute(stmt)).scalars().all())
+        items = list((await self.session.execute(statement)).scalars().all())
         return items, total
 
     async def create(

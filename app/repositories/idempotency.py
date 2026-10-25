@@ -1,3 +1,5 @@
+"""Хранение ключей идемпотентности и сохранённых ответов."""
+
 from typing import Any
 from uuid import UUID
 
@@ -12,11 +14,11 @@ class IdempotencyRepository:
         self.session = session
 
     async def get(self, user_id: UUID, key: str) -> IdempotencyKey | None:
-        stmt = select(IdempotencyKey).where(
+        statement = select(IdempotencyKey).where(
             IdempotencyKey.user_id == user_id,
             IdempotencyKey.key == key,
         )
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def save(
         self,

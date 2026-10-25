@@ -1,3 +1,5 @@
+"""Поиск промокодов и атомарный учёт их использований."""
+
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -12,17 +14,19 @@ class PromoCodeRepository:
         self.session = session
 
     async def get_by_code(self, code: str) -> PromoCode | None:
-        stmt = select(PromoCode).where(PromoCode.code == code.strip().upper())
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        statement = select(PromoCode).where(PromoCode.code == code.strip().upper())
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def apply_promo_code(self, code: str) -> PromoCode | None:
         """
-        Атомарно проверяет лимиты и увеличивает счетчик использований.
-        Возвращает промокод, если успешно, иначе None.
+        Проверить активность, срок и лимит, одновременно заняв одно использование.
+
+        Одно условное обновление защищает ограниченный промокод от превышения
+        лимита при параллельном оформлении заказов.
         """
         now = datetime.now(UTC)
 
-        stmt = (
+        statement = (
             update(PromoCode)
             .where(
                 PromoCode.code == code.strip().upper(),
@@ -35,14 +39,14 @@ class PromoCodeRepository:
             .returning(PromoCode)
         )
 
-        result = await self.session.execute(stmt)
+        result = await self.session.execute(statement)
         return result.scalar_one_or_none()
 
     async def release_use(self, promo_code_id: UUID) -> None:
-        """Release a use reserved by an order that was cancelled unpaid."""
-        stmt = (
+        """Освободить использование промокода при отмене неоплаченного заказа."""
+        statement = (
             update(PromoCode)
             .where(PromoCode.id == promo_code_id, PromoCode.used_count > 0)
             .values(used_count=PromoCode.used_count - 1)
         )
-        await self.session.execute(stmt)
+        await self.session.execute(statement)

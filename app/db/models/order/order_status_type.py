@@ -1,6 +1,8 @@
+"""Настройка SQLAlchemy-типа статуса заказа для PostgreSQL."""
+
 from sqlalchemy import Enum
 
-from app.domain.OrderStatus import OrderStatus
+from app.domain.order_status import OrderStatus
 
 ORDER_STATUS_DB_TYPE = Enum(
     OrderStatus,

@@ -1,3 +1,5 @@
+"""Базовый класс и примеси общих полей ORM-моделей."""
+
 from datetime import datetime
 from uuid import UUID, uuid4
 

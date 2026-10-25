@@ -1,3 +1,5 @@
+"""Схемы создания промокодов и проверки их параметров."""
+
 from datetime import datetime
 from decimal import Decimal
 
@@ -6,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.db.models.promo import DiscountType
 
 
-# Схема для админки
+# Схема создания промокода административным пользователем.
 class PromoCodeCreate(BaseModel):
     code: str = Field(min_length=1, max_length=50)
     discount_type: DiscountType

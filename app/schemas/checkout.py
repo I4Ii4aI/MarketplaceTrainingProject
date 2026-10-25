@@ -1,3 +1,5 @@
+"""Схема запроса оформления заказа и нормализация промокода."""
+
 from pydantic import BaseModel, Field, field_validator
 
 

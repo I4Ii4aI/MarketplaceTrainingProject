@@ -1,3 +1,5 @@
+"""ORM-модель записи истории изменения статуса заказа."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -7,12 +9,12 @@ from sqlalchemy import ForeignKey, Text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
-from app.db.models.order.status_type import ORDER_STATUS_DB_TYPE
-from app.domain.OrderStatus import OrderStatus
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
+from app.db.models.order.order_status_type import ORDER_STATUS_DB_TYPE
+from app.domain.order_status import OrderStatus
 
 if TYPE_CHECKING:
-    from app.db.models.order.Order import Order
+    from app.db.models.order.order_model import Order
 
 
 class OrderStatusHistory(UUIDMixin, TimestampMixin, Base):

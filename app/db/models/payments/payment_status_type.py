@@ -1,6 +1,8 @@
+"""Настройка SQLAlchemy-типа статуса платежа для PostgreSQL."""
+
 from sqlalchemy import Enum
 
-from app.domain.PaymentStatus import PaymentStatus
+from app.domain.payment_status import PaymentStatus
 
 PAYMENT_STATUS_DB_TYPE = Enum(
     PaymentStatus,

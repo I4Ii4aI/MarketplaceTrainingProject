@@ -9,13 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.orm import selectinload
 
 import app.db.models  # noqa: F401 — register all ORM models in Base.metadata
-from app.api.v1.deps import get_db
-from app.core.config import settings
-from app.core.security import hash_password
-from app.db.base import Base
+from app.core.app_settings import settings
+from app.core.authentication_security import hash_password
+from app.db.database_session import get_db
+from app.db.model_base import Base
 from app.db.models import Category, Inventory, Product
 from app.db.models.rbac import Role
-from app.db.models.User import User
+from app.db.models.user import User
 from app.db.seed import seed_permissions, seed_roles
 from main import create_app
 
@@ -129,12 +129,12 @@ async def user_factory(
 
         # Return a detached object with the relationships tests may inspect already loaded.
         async with test_session_local() as db_session:
-            stmt = (
+            statement = (
                 select(User)
                 .where(User.id == user_id)
                 .options(selectinload(User.roles).selectinload(Role.permissions))
             )
-            return (await db_session.execute(stmt)).scalar_one()
+            return (await db_session.execute(statement)).scalar_one()
 
     yield create_user
 
@@ -149,7 +149,7 @@ async def client(engine) -> AsyncGenerator[AsyncClient, None]:
         async with test_session_local() as db_session:
             yield db_session
 
-    # This must be the exact get_db object used by Depends in app.api.v1.deps.
+    # This must be the exact get_db object used by Depends in app.api.v1.api_dependencies.
     app.dependency_overrides[get_db] = override_get_db
     transport = ASGITransport(app=app)
 
@@ -195,8 +195,8 @@ async def category_factory(engine, seeded_db) -> AsyncGenerator[CreateCategory, 
                 category_id = category.id
 
         async with test_session_local() as db_session:
-            stmt = select(Category).where(Category.id == category_id)
-            return (await db_session.execute(stmt)).scalar_one()
+            statement = select(Category).where(Category.id == category_id)
+            return (await db_session.execute(statement)).scalar_one()
 
     yield create_category
 
@@ -235,11 +235,11 @@ async def product_factory(
 
         # Перечитываем с подгруженным складом
         async with test_session_local() as db_session:
-            stmt = (
+            statement = (
                 select(Product)
                 .where(Product.id == product_id)
                 .options(selectinload(Product.inventory))
             )
-            return (await db_session.execute(stmt)).scalar_one()
+            return (await db_session.execute(statement)).scalar_one()
 
     yield create_product

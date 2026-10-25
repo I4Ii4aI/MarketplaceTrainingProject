@@ -1,3 +1,5 @@
+"""Запросы и изменения категорий каталога."""
+
 from uuid import UUID
 
 from sqlalchemy import select
@@ -11,15 +13,15 @@ class CategoryRepository:
         self.session = session
 
     async def get(self, category_id: UUID) -> Category | None:
-        stmt = select(Category).where(Category.id == category_id)
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        statement = select(Category).where(Category.id == category_id)
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def get_by_name(self, name: str) -> Category | None:
-        stmt = select(Category).where(Category.name == name)
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        statement = select(Category).where(Category.name == name)
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def is_descendant(self, category_id: UUID, ancestor_id: UUID) -> bool:
-        """Return whether category_id is a descendant of ancestor_id."""
+        """Проверить, является ли категория потомком указанной категории-предка."""
         current_id: UUID | None = category_id
         seen: set[UUID] = set()
         while current_id is not None and current_id not in seen:
@@ -30,11 +32,11 @@ class CategoryRepository:
             current_id = current.parent_id if current is not None else None
         return False
 
-    async def list(self, only_active: bool = True) -> list[Category]:
-        stmt = select(Category).order_by(Category.name)
+    async def list_categories(self, only_active: bool = True) -> list[Category]:
+        statement = select(Category).order_by(Category.name)
         if only_active:
-            stmt = stmt.where(Category.is_active.is_(True))
-        return list((await self.session.execute(stmt)).scalars().all())
+            statement = statement.where(Category.is_active.is_(True))
+        return list((await self.session.execute(statement)).scalars().all())
 
     async def create(self, name: str, parent_id: UUID | None, is_active: bool) -> Category:
         cat = Category(name=name, parent_id=parent_id, is_active=is_active)

@@ -1,7 +1,7 @@
-"""Insert a small, repeatable demo catalog into the configured database.
+"""Повторяемо заполняет базу демонстрационным каталогом.
 
-Run from the project root with ``python -m app.db.seed_catalog``.
-Existing categories, products, and inventory values are left unchanged.
+Запуск из корня проекта: ``python -m app.db.seed_catalog``.
+Существующие категории, товары и остатки не изменяются.
 """
 
 import asyncio
@@ -12,7 +12,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.database import AsyncSessionLocal, engine
+from app.db.database_session import async_session_factory, engine
 from app.db.models.catalog import Category, Inventory, Product
 
 logger = logging.getLogger(__name__)
@@ -20,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class ProductSeed:
+    """Описывает демонстрационный товар и начальный складской остаток."""
     name: str
     description: str
     price: Decimal
@@ -167,7 +168,7 @@ CATEGORY_PARENTS = {
 
 
 async def seed_catalog(session: AsyncSession) -> tuple[int, int]:
-    """Create only missing demo rows and return added category/product counts."""
+    """Создать отсутствующие демонстрационные записи и вернуть их количество."""
     category_rows = (await session.execute(select(Category))).scalars().all()
     categories_by_name = {category.name: category for category in category_rows}
     added_categories = 0
@@ -218,9 +219,10 @@ async def seed_catalog(session: AsyncSession) -> tuple[int, int]:
 
 
 async def main() -> None:
+    """Запустить заполнение демонстрационного каталога и закрыть подключения."""
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     try:
-        async with AsyncSessionLocal() as session:
+        async with async_session_factory() as session:
             async with session.begin():
                 category_count, product_count = await seed_catalog(session)
         logger.info(

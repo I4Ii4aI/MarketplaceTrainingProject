@@ -1,3 +1,5 @@
+"""ORM-модель складских остатков товара."""
+
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -5,14 +7,16 @@ from sqlalchemy import CheckConstraint, ForeignKey, Integer
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
-    from app.db.models.catalog.Product import Product
+    from app.db.models.catalog.product import Product
 
 
 class Inventory(UUIDMixin, TimestampMixin, Base):
     __tablename__ = "inventory"
+    # Единицы делятся на резерв, продажу и доступный остаток; ограничения БД
+    # сохраняют этот инвариант даже при ошибках прикладного кода.
     __table_args__ = (
         CheckConstraint(
             "reserved_qty + sold_qty <= total_qty",

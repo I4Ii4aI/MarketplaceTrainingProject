@@ -1,4 +1,5 @@
-# app/services/product.py
+"""Бизнес-правила создания, изменения и удаления товаров."""
+
 from decimal import Decimal
 from uuid import UUID
 
@@ -9,18 +10,19 @@ from app.db.models.catalog import Product
 from app.repositories.category import CategoryRepository
 from app.repositories.inventory import InventoryRepository
 from app.repositories.product import ProductRepository
-from app.services.category import CategoryNotFound
+from app.services.category import CategoryNotFoundError
 
 
 class ProductError(Exception):
     pass
 
 
-class ProductNotFound(ProductError):
+class ProductNotFoundError(ProductError):
     pass
 
 
 class ProductService:
+    """Проверяет ограничения каталога при создании и изменении товара."""
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.products = ProductRepository(session)
@@ -28,9 +30,10 @@ class ProductService:
         self.inventory = InventoryRepository(session)
 
     async def get(self, product_id: UUID) -> Product:
+        """Вернуть товар или сообщить, что он отсутствует."""
         product = await self.products.get(product_id)
         if product is None:
-            raise ProductNotFound(product_id)
+            raise ProductNotFoundError(product_id)
         return product
 
     async def create(
@@ -44,10 +47,11 @@ class ProductService:
         is_active: bool,
         initial_stock: int,
     ) -> Product:
+        """Создать товар, проверить категорию и при необходимости завести остаток."""
         # Проверяем, что категория существует — до создания товара.
         category = await self.categories.get(category_id)
         if category is None:
-            raise CategoryNotFound(category_id)
+            raise CategoryNotFoundError(category_id)
 
         try:
             product = await self.products.create(
@@ -58,11 +62,11 @@ class ProductService:
                 category_id=category_id,
                 is_active=is_active,
             )
-            await self.inventory.create(product.id, total_qty=initial_stock)
+            await self.inventory.create(product.id, total_quantity=initial_stock)
             await self.session.commit()
-        except IntegrityError as exc:
+        except IntegrityError as error:
             await self.session.rollback()
-            raise ProductError(str(exc)) from exc
+            raise ProductError(str(error)) from error
 
         reloaded = await self.products.get(product.id)
         if reloaded is None:
@@ -81,14 +85,15 @@ class ProductService:
         category_id: UUID | None = None,
         is_active: bool | None = None,
     ) -> Product:
+        """Изменить переданные поля товара и проверить новую категорию."""
         product = await self.products.get(product_id)
         if product is None:
-            raise ProductNotFound(product_id)
+            raise ProductNotFoundError(product_id)
 
         if category_id is not None and category_id != product.category_id:
             category = await self.categories.get(category_id)
             if category is None:
-                raise CategoryNotFound(category_id)
+                raise CategoryNotFoundError(category_id)
             product.category_id = category_id
 
         if name is not None:
@@ -109,7 +114,7 @@ class ProductService:
         """Мягкое удаление: скрывает товар из публичного каталога, не ломая историю."""
         product = await self.products.get(product_id)
         if product is None:
-            raise ProductNotFound(product_id)
+            raise ProductNotFoundError(product_id)
         product.is_active = False
         await self.session.commit()
         return product

@@ -1,3 +1,5 @@
+"""Схемы запросов и ответов для товаров и складских остатков."""
+
 from decimal import Decimal
 from uuid import UUID
 
@@ -50,7 +52,7 @@ class ProductWithStock(ProductRead):
 
 
 class ProductCatalogRead(ProductRead):
-    """Public catalog view exposes sellable quantity, not warehouse counters."""
+    """Публичное представление товара показывает доступный остаток без складских счётчиков."""
 
     available_qty: int = 0
 

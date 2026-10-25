@@ -5,10 +5,10 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 # Импортируем модели, чтобы они попали в Base.metadata
-import app.db.models
+import app.db.models  # noqa: F401 — регистрация ORM-моделей в метаданных Alembic.
 from alembic import context
-from app.core.config import settings
-from app.db.base import Base
+from app.core.app_settings import settings
+from app.db.model_base import Base
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)

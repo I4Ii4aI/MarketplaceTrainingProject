@@ -1,3 +1,5 @@
+"""Схемы запросов и ответов для корзины и её товарных позиций."""
+
 from decimal import Decimal
 from uuid import UUID
 

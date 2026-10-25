@@ -1,9 +1,11 @@
+"""ORM-модель роли и её разрешений."""
+
 from typing import TYPE_CHECKING
 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db.base import Base, TimestampMixin, UUIDMixin
+from app.db.model_base import Base, TimestampMixin, UUIDMixin
 
 if TYPE_CHECKING:
     from app.db.models import User

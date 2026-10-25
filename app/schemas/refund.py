@@ -1,9 +1,11 @@
+"""Схемы запросов и ответов для возвратов средств."""
+
 from decimal import Decimal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domain.RefundStatus import RefundStatus
+from app.domain.refund_status import RefundStatus
 
 
 class RefundCreate(BaseModel):

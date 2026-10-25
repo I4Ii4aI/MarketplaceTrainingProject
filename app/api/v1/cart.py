@@ -1,15 +1,17 @@
+"""HTTP-маршруты чтения и изменения корзины покупателя."""
+
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.api.v1.deps import CurrentUser, DbSession, require_permission
+from app.api.v1.api_dependencies import CurrentUser, DbSession, require_permission
 from app.core.permissions import Permission
 from app.schemas.cart import CartItemAdd, CartItemUpdate, CartRead
 from app.services.cart import (
     CartError,
-    CartItemNotFound,
-    CartOutOfStock,
-    CartProductNotFound,
+    CartItemNotFoundError,
+    CartOutOfStockError,
+    CartProductNotFoundError,
     CartService,
 )
 
@@ -22,6 +24,7 @@ router = APIRouter(
 
 @router.get("", response_model=CartRead)
 async def get_cart(current_user: CurrentUser, session: DbSession) -> CartRead:
+    """Вернуть корзину текущего пользователя, создав её при первом обращении."""
     cart = await CartService(session).get_or_create_cart(current_user.id)
     return CartRead.model_validate(cart)
 
@@ -32,16 +35,17 @@ async def add_item(
     current_user: CurrentUser,
     session: DbSession,
 ) -> CartRead:
+    """Добавить товар в корзину с проверкой доступного остатка."""
     try:
         cart = await CartService(session).add_item(
             current_user.id, payload.product_id, payload.qty
         )
-    except CartProductNotFound as exc:
-        raise HTTPException(status_code=404, detail="Product not found") from exc
-    except CartOutOfStock as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except CartError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except CartProductNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Product not found") from error
+    except CartOutOfStockError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except CartError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return CartRead.model_validate(cart)
 
 
@@ -52,14 +56,15 @@ async def update_item(
     current_user: CurrentUser,
     session: DbSession,
 ) -> CartRead:
+    """Изменить количество товара в корзине."""
     try:
         cart = await CartService(session).update_item(
             current_user.id, item_id, payload.qty
         )
-    except CartItemNotFound as exc:
-        raise HTTPException(status_code=404, detail="Cart item not found") from exc
-    except CartOutOfStock as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except CartItemNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Cart item not found") from error
+    except CartOutOfStockError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return CartRead.model_validate(cart)
 
 
@@ -69,14 +74,16 @@ async def remove_item(
     current_user: CurrentUser,
     session: DbSession,
 ) -> CartRead:
+    """Удалить одну товарную позицию из корзины."""
     try:
         cart = await CartService(session).remove_item(current_user.id, item_id)
-    except CartItemNotFound as exc:
-        raise HTTPException(status_code=404, detail="Cart item not found") from exc
+    except CartItemNotFoundError as error:
+        raise HTTPException(status_code=404, detail="Cart item not found") from error
     return CartRead.model_validate(cart)
 
 
 @router.delete("", response_model=CartRead)
 async def clear_cart(current_user: CurrentUser, session: DbSession) -> CartRead:
+    """Удалить все товарные позиции из корзины текущего пользователя."""
     cart = await CartService(session).clear_cart(current_user.id)
     return CartRead.model_validate(cart)

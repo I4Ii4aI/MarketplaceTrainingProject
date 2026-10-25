@@ -2,8 +2,8 @@ import asyncio
 
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from app.core.config import settings
-from app.repositories.inventory import InventoryRepository, OutOfStock
+from app.core.app_settings import settings
+from app.repositories.inventory import InventoryOutOfStockError, InventoryRepository
 
 TEST_DATABASE_URL = (
     f"postgresql+asyncpg://{settings.POSTGRES_USER}:{settings.POSTGRES_PASSWORD}"
@@ -17,7 +17,7 @@ async def _do_reserve(product_id, SessionLocal) -> str:
             await InventoryRepository(s).reserve(product_id, 1)
             await s.commit()
             return "ok"
-        except OutOfStock:
+        except InventoryOutOfStockError:
             await s.rollback()
             return "out_of_stock"
 
@@ -54,7 +54,7 @@ async def test_many_parallel_reserves_do_not_oversell(product_factory):
     assert results.count("out_of_stock") == 7
 
     async with SessionLocal() as s:
-        inv = await InventoryRepository(s).get(product.id)
-        assert inv is not None
-        assert inv.reserved_qty == 3
-        assert inv.available_qty == 0
+        inventory = await InventoryRepository(s).get(product.id)
+        assert inventory is not None
+        assert inventory.reserved_qty == 3
+        assert inventory.available_qty == 0

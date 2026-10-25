@@ -1,10 +1,12 @@
+"""Запросы и создание записей о платежах."""
+
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models.Pay.Payment import Payment
-from app.domain.PaymentStatus import PaymentStatus
+from app.db.models.payments.payment import Payment
+from app.domain.payment_status import PaymentStatus
 
 
 class PaymentRepository:
@@ -24,21 +26,25 @@ class PaymentRepository:
         return payment
 
     async def get_by_external_id(self, external_id: str) -> Payment | None:
-        stmt = select(Payment).where(Payment.external_id == external_id)
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+        statement = select(Payment).where(Payment.external_id == external_id)
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def get_by_id(self, payment_id: UUID, *, for_update: bool = False) -> Payment | None:
-        stmt = select(Payment).where(Payment.id == payment_id)
+        statement = select(Payment).where(Payment.id == payment_id)
         if for_update:
-            stmt = stmt.with_for_update(of=Payment).execution_options(populate_existing=True)
-        return (await self.session.execute(stmt)).scalar_one_or_none()
+            statement = statement.with_for_update(of=Payment).execution_options(
+                populate_existing=True
+            )
+        return (await self.session.execute(statement)).scalar_one_or_none()
 
     async def get_by_order(self, order_id: UUID, *, for_update: bool = False) -> Payment | None:
-        stmt = (
+        statement = (
             select(Payment)
             .where(Payment.order_id == order_id)
             .order_by(Payment.created_at.desc())
         )
         if for_update:
-            stmt = stmt.with_for_update(of=Payment).execution_options(populate_existing=True)
-        return (await self.session.execute(stmt)).scalars().first()
+            statement = statement.with_for_update(of=Payment).execution_options(
+                populate_existing=True
+            )
+        return (await self.session.execute(statement)).scalars().first()
