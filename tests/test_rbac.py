@@ -140,7 +140,6 @@ async def test_admin_endpoints_require_authentication(
     category_factory,
     product_factory,
 ) -> None:
-    # Prepare valid paths and bodies so this assertion isolates authentication.
     path = path_template
     payload = None
     if "{category_id}" in path_template:

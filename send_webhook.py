@@ -5,7 +5,7 @@ import sys
 import uuid
 
 import httpx
-
+#костыль 2
 SECRET = "super-secret-webhook-key"
 
 

@@ -8,7 +8,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import selectinload
 
-import app.db.models  # noqa: F401 — register all ORM models in Base.metadata
+import app.db.models
 from app.core.app_settings import settings
 from app.core.authentication_security import hash_password
 from app.db.database_session import get_db
